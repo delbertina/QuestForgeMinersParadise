@@ -1,75 +1,64 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { GameScreen } from "./components/GameScreen";
-import type { GameConfig } from "./lib/game-types";
-import { makeRandomConfig, DEFAULT_TOOLS, makeRandomTargetValue } from "./lib/game-config";
-import { Hammer, X, Play } from "lucide-react";
+import type { GameConfig, Level, GameResult } from "./lib/game-types";
+import { LEVELS } from "./lib/game-data";
+import { Hammer, Play, X } from "lucide-react";
 
-type SetupState = "setup" | "playing";
+type ScreenState = "levelSelect" | "playing";
 
 export default function Home() {
-  const [screen, setScreen] = useState<SetupState>("setup");
-  const [config, setConfig] = useState<GameConfig>(() => makeRandomConfig());
-  const [showSetup, setShowSetup] = useState(false);
+  const [screen, setScreen] = useState<ScreenState>("levelSelect");
+  const [selectedLevel, setSelectedLevel] = useState<Level | null>(null);
+  const [config, setConfig] = useState<GameConfig>(LEVELS[0].rounds[0]);
+  const [modalLevel, setModalLevel] = useState<Level | null>(null);
+  const [currentRound, setCurrentRound] = useState(0);
+  const [levelResults, setLevelResults] = useState<GameResult[]>([]);
 
-  const [targetValue, setTargetValue] = useState(config.targetValue);
-  const [timeLimit, setTimeLimit] = useState<number | null>(30);
-  const [parMoves, setParMoves] = useState<number | null>(5);
-  const [useSequence, setUseSequence] = useState(false);
-  const [seqInput, setSeqInput] = useState("+4,+4,+2");
+  const openLevelModal = (level: Level) => setModalLevel(level);
+  const closeLevelModal = () => setModalLevel(null);
 
-  const startGame = () => {
-    let requiredSeq: number[] | null = null;
-    if (useSequence && seqInput.trim()) {
-      requiredSeq = seqInput
-        .split(",")
-        .map((s) => parseInt(s.trim(), 10))
-        .filter((n) => !isNaN(n));
-      if (requiredSeq.length === 0) requiredSeq = null;
-    }
-    const newConfig: GameConfig = {
-      targetValue,
-      startValue: 0,
-      tools: DEFAULT_TOOLS,
-      timeLimit,
-      parMoves,
-      requiredSequence: requiredSeq,
-    };
-    setConfig(newConfig);
+  const startLevel = (level: Level) => {
+    setSelectedLevel(level);
+    setCurrentRound(0);
+    setConfig(level.rounds[0]);
+    setLevelResults([]);
     setScreen("playing");
-    setShowSetup(false);
+    closeLevelModal();
   };
 
-  const handleNewGame = (cfg?: GameConfig) => {
-    if (cfg) {
-      // Keep all settings but generate new target
-      const newConfigWithNewTarget: GameConfig = {
-        ...cfg,
-        targetValue: makeRandomTargetValue(),
-      };
-      setConfig(newConfigWithNewTarget);
-    }
+  const returnToLevelSelect = () => {
+    setScreen("levelSelect");
+    setModalLevel(null);
   };
 
-  if (screen === "playing") {
+  if (screen === "playing" && selectedLevel) {
     return (
       <>
-        <GameScreen config={config} onNewGame={handleNewGame} onOpenSetup={() => setShowSetup(true)} />
+        <GameScreen
+          config={config}
+          levelName={selectedLevel.name}
+          levelDescription={selectedLevel.description}
+          currentRound={currentRound + 1}
+          totalRounds={selectedLevel.rounds.length}
+          onOpenLevelInfo={() => openLevelModal(selectedLevel)}
+          onRoundComplete={(result: GameResult) => {
+            const newResults = [...levelResults, result];
+            setLevelResults(newResults);
+          }}
+          levelResults={levelResults}
+          onReturnToLevelSelect={returnToLevelSelect}
+          onNextRound={currentRound < selectedLevel.rounds.length - 1 ? () => {
+            setCurrentRound(currentRound + 1);
+            setConfig(selectedLevel.rounds[currentRound + 1]);
+          } : undefined}
+        />
 
-        {showSetup && (
-          <SetupModal
-            targetValue={targetValue}
-            setTargetValue={setTargetValue}
-            timeLimit={timeLimit}
-            setTimeLimit={setTimeLimit}
-            parMoves={parMoves}
-            setParMoves={setParMoves}
-            useSequence={useSequence}
-            setUseSequence={setUseSequence}
-            seqInput={seqInput}
-            setSeqInput={setSeqInput}
-            onClose={() => setShowSetup(false)}
-            onStart={startGame}
-            mode="settings"
+        {modalLevel && (
+          <LevelModal
+            level={modalLevel}
+            onClose={closeLevelModal}
+            onStart={startLevel}
+            onReturnToSelect={returnToLevelSelect}
           />
         )}
       </>
@@ -77,228 +66,128 @@ export default function Home() {
   }
 
   return (
-    <SetupModal
-      targetValue={targetValue}
-      setTargetValue={setTargetValue}
-      timeLimit={timeLimit}
-      setTimeLimit={setTimeLimit}
-      parMoves={parMoves}
-      setParMoves={setParMoves}
-      useSequence={useSequence}
-      setUseSequence={setUseSequence}
-      seqInput={seqInput}
-      setSeqInput={setSeqInput}
-      onClose={() => {}}
-      onStart={startGame}
-      mode="splash"
-    />
-  );
-}
+    <div className="min-h-screen bg-background px-4 py-8 text-foreground">
+      <div className="mx-auto w-full max-w-5xl space-y-8">
+        <header className="rounded-3xl border border-border bg-card p-8 shadow-sm">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-forge-ember/10 text-forge-ember">
+              <Hammer className="w-6 h-6" />
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
+                Level Select
+              </p>
+              <h1 className="text-3xl font-bold">Choose your next forge</h1>
+            </div>
+          </div>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Pick a predefined challenge. Each level consists of multiple rounds with varying difficulty.
+          </p>
+        </header>
 
-// ── Setup modal ─────────────────────────────────────────────────────────────
-
-interface SetupModalProps {
-  targetValue: number;
-  setTargetValue: (v: number) => void;
-  timeLimit: number | null;
-  setTimeLimit: (v: number | null) => void;
-  parMoves: number | null;
-  setParMoves: (v: number | null) => void;
-  useSequence: boolean;
-  setUseSequence: (v: boolean) => void;
-  seqInput: string;
-  setSeqInput: (v: string) => void;
-  onClose: () => void;
-  onStart: () => void;
-  mode: "splash" | "settings";
-}
-
-function SetupModal({
-  targetValue,
-  setTargetValue,
-  timeLimit,
-  setTimeLimit,
-  parMoves,
-  setParMoves,
-  useSequence,
-  setUseSequence,
-  seqInput,
-  setSeqInput,
-  onClose,
-  onStart,
-  mode,
-}: SetupModalProps) {
-  const isSplash = mode === "splash";
-
-  const inner = (
-    <div className="w-full max-w-sm rounded-lg border border-border bg-card text-card-foreground shadow-xl flex flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-border">
-        <Hammer className="w-5 h-5 text-forge-ember shrink-0" />
-        <div className="flex-1 min-w-0">
-          <h1 className="font-sans font-bold text-lg text-foreground">
-            {isSplash ? "The Forge" : "Settings"}
-          </h1>
-          {isSplash && (
-            <p className="text-xs text-muted-foreground">
-              Forge the perfect number. Use your tools wisely.
-            </p>
-          )}
+        <div className="grid gap-4 md:grid-cols-3">
+          {LEVELS.map((level) => (
+            <button
+              key={level.id}
+              type="button"
+              onClick={() => openLevelModal(level)}
+              className="group rounded-3xl border border-border bg-card p-6 text-left transition hover:border-forge-ember/60 hover:bg-card-foreground/5"
+            >
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">
+                    Level
+                  </p>
+                  <h2 className="text-xl font-semibold text-foreground">
+                    {level.name}
+                  </h2>
+                </div>
+                <div className="rounded-2xl bg-forge-ember/10 p-2 text-forge-ember transition group-hover:bg-forge-ember/20">
+                  <Play className="w-5 h-5" />
+                </div>
+              </div>
+              <p className="text-sm leading-6 text-muted-foreground">
+                {level.description}
+              </p>
+            </button>
+          ))}
         </div>
-        {!isSplash && (
-          <button
-            onClick={onClose}
-            className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
-            aria-label="Close settings"
-          >
-            <X className="w-4 h-4" />
-          </button>
+
+        {modalLevel && (
+          <LevelModal level={modalLevel} onClose={closeLevelModal} onStart={startLevel} />
         )}
-      </div>
-
-      {/* Form */}
-      <div className="px-5 py-4 flex flex-col gap-4 overflow-y-auto">
-        <SettingRow label="Target Value" hint="The number you need to reach">
-          <input
-            type="number"
-            value={targetValue}
-            onChange={(e) => setTargetValue(Number(e.target.value))}
-            className="w-24 bg-input border border-border rounded px-3 py-1.5 text-sm font-mono text-foreground text-right focus:outline-none focus:ring-1 focus:ring-ring"
-          />
-        </SettingRow>
-
-        <SettingRow
-          label="Heat Timer"
-          hint="Metal cools and becomes unworkable"
-        >
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="useTime"
-              checked={timeLimit !== null}
-              onChange={(e) => setTimeLimit(e.target.checked ? 30 : null)}
-              className="w-4 h-4 rounded"
-            />
-            {timeLimit !== null && (
-              <>
-                <input
-                  type="number"
-                  value={timeLimit}
-                  min={5}
-                  max={300}
-                  onChange={(e) => setTimeLimit(Number(e.target.value))}
-                  className="w-20 bg-input border border-border rounded px-2 py-1 text-sm font-mono text-foreground text-right focus:outline-none focus:ring-1 focus:ring-ring"
-                />
-                <span className="text-xs text-muted-foreground">sec</span>
-              </>
-            )}
-          </div>
-        </SettingRow>
-
-        <SettingRow label="Par Moves" hint="Target number of strikes">
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="usePar"
-              checked={parMoves !== null}
-              onChange={(e) => setParMoves(e.target.checked ? 5 : null)}
-              className="w-4 h-4 rounded"
-            />
-            {parMoves !== null && (
-              <input
-                type="number"
-                value={parMoves}
-                min={1}
-                max={50}
-                onChange={(e) => setParMoves(Number(e.target.value))}
-                className="w-20 bg-input border border-border rounded px-2 py-1 text-sm font-mono text-foreground text-right focus:outline-none focus:ring-1 focus:ring-ring"
-              />
-            )}
-          </div>
-        </SettingRow>
-
-        <SettingRow
-          label="Required Finish"
-          hint="Last N moves must match a sequence"
-        >
-          <input
-            type="checkbox"
-            id="useSeq"
-            checked={useSequence}
-            onChange={(e) => setUseSequence(e.target.checked)}
-            className="w-4 h-4 rounded"
-          />
-        </SettingRow>
-
-        {useSequence && (
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] font-sans uppercase tracking-wider text-muted-foreground">
-              Sequence — comma-separated values, e.g. +4,+2,-1
-            </label>
-            <input
-              type="text"
-              value={seqInput}
-              onChange={(e) => setSeqInput(e.target.value)}
-              placeholder="+4,+4,+2"
-              className="w-full bg-input border border-border rounded px-3 py-1.5 text-sm font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-            <p className="text-[10px] text-muted-foreground">
-              Your final moves must match these tool values in order.
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-      <div className="px-5 py-4 border-t border-border">
-        <button
-          onClick={onStart}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-6 rounded bg-primary text-primary-foreground font-sans font-bold text-sm tracking-wide transition-colors hover:opacity-90 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Play className="w-4 h-4" />
-          {isSplash ? "Start Forging" : "Apply & Restart"}
-        </button>
       </div>
     </div>
   );
+}
 
-  if (isSplash) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center p-4 bg-background">
-        {inner}
-      </div>
-    );
-  }
+interface LevelModalProps {
+  level: Level;
+  onClose: () => void;
+  onStart: (level: Level) => void;
+  onReturnToSelect?: () => void;
+}
+
+function LevelModal({
+  level,
+  onClose,
+  onStart,
+  onReturnToSelect,
+}: LevelModalProps) {
+  const { name, description, summary, rounds } = level;
+  const isSelectionModal = !onReturnToSelect;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-      {inner}
-    </div>
-  );
-}
+      <div className="w-full max-w-xl overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-xl">
+        <div className="flex items-start justify-between gap-3 border-b border-border px-6 py-5">
+          <div className="space-y-2">
+            <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
+              {isSelectionModal ? "Level Details" : "Current Level"}
+            </p>
+            <h2 className="text-2xl font-bold text-foreground">{name}</h2>
+            <p className="text-sm text-muted-foreground">{description}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full p-2 text-muted-foreground transition hover:text-foreground"
+            aria-label="Close level details"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
-// ── Helper ───────────────────────────────────────────────────────────────────
+        <div className="px-6 py-6 space-y-4">
+          <div className="flex flex-col gap-2 rounded-3xl border border-border bg-secondary/80 p-4">
+            <p className="text-sm font-semibold text-foreground">Rounds</p>
+            <p className="text-base text-muted-foreground">{rounds.length} rounds</p>
+          </div>
+          <div className="flex flex-col gap-2 rounded-3xl border border-border bg-secondary/80 p-4">
+            <p className="text-sm font-semibold text-foreground">Challenge Summary</p>
+            <p className="text-base text-muted-foreground">{summary}</p>
+          </div>
+        </div>
 
-function SettingRow({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <div className="flex flex-col min-w-0">
-        <span className="text-sm font-sans font-semibold text-foreground">
-          {label}
-        </span>
-        {hint && (
-          <span className="text-[10px] text-muted-foreground">{hint}</span>
-        )}
+        <div className="border-t border-border px-6 py-5 sm:flex sm:items-center sm:justify-between sm:gap-3">
+          <button
+            type="button"
+            onClick={() => onStart(level)}
+            className="mb-3 w-full rounded-3xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:mb-0 sm:w-auto sm:px-8"
+          >
+            {isSelectionModal ? "Start Level" : "Restart Level"}
+          </button>
+          {onReturnToSelect && (
+            <button
+              type="button"
+              onClick={onReturnToSelect}
+              className="w-full rounded-3xl border border-border bg-card px-4 py-3 text-sm font-semibold text-foreground transition hover:bg-card-foreground/5 sm:w-auto"
+            >
+              Choose Another Level
+            </button>
+          )}
+        </div>
       </div>
-      <div className="shrink-0">{children}</div>
     </div>
   );
 }

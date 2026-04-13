@@ -16,8 +16,15 @@ import { Hammer, Settings, Target } from "lucide-react";
 
 interface GameScreenProps {
   config: GameConfig;
-  onNewGame: (config?: GameConfig) => void;
-  onOpenSetup: () => void;
+  levelName: string;
+  levelDescription: string;
+  currentRound: number;
+  totalRounds: number;
+  onOpenLevelInfo: () => void;
+  onRoundComplete: (result: GameResult) => void;
+  levelResults: GameResult[];
+  onReturnToLevelSelect: () => void;
+  onNextRound?: () => void;
 }
 
 function buildInitialState(config: GameConfig): GameState {
@@ -34,8 +41,15 @@ function buildInitialState(config: GameConfig): GameState {
 
 export function GameScreen({
   config,
-  onNewGame,
-  onOpenSetup,
+  levelName,
+  levelDescription,
+  currentRound,
+  totalRounds,
+  onOpenLevelInfo,
+  onRoundComplete,
+  levelResults,
+  onReturnToLevelSelect,
+  onNextRound,
 }: GameScreenProps) {
   const [state, setState] = useState<GameState>(() =>
     buildInitialState(config),
@@ -48,7 +62,13 @@ export function GameScreen({
 
   useEffect(() => {
     startTimeRef.current = Date.now();
-  }, []);
+  }, [config]);
+
+  useEffect(() => {
+    setState(buildInitialState(config));
+    setLastDelta(0);
+    setLastUsedToolId(null);
+  }, [config]);
 
   const checkWinCondition = useCallback(
     (currentValue: number, actions: ActionRecord[]): boolean => {
@@ -66,6 +86,7 @@ export function GameScreen({
   useEffect(() => {
     if (!config.timeLimit) return;
     if (state.isComplete || state.isFailed) return;
+    if (result) return;
 
     timerRef.current = setInterval(() => {
       setState((prev) => {
@@ -74,14 +95,16 @@ export function GameScreen({
         if (next <= 0) {
           clearInterval(timerRef.current!);
           const timeTaken = (Date.now() - startTimeRef.current) / 1000;
-          setResult({
+          const result = {
             won: false,
             moves: prev.actions.length,
             par: config.parMoves,
             timeTaken,
             underPar: false,
             sequenceMet: false,
-          });
+          };
+          onRoundComplete(result);
+          setResult(result);
           return {
             ...prev,
             timeRemaining: 0,
@@ -96,7 +119,7 @@ export function GameScreen({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [state.isComplete, state.isFailed, config.timeLimit, config.parMoves]);
+  }, [state.isComplete, state.isFailed, config.timeLimit, config.parMoves, result]);
 
   const handleToolClick = useCallback(
     (tool: (typeof config.tools)[0]) => {
@@ -120,14 +143,16 @@ export function GameScreen({
         if (timerRef.current) clearInterval(timerRef.current);
         const timeTaken = (Date.now() - startTimeRef.current) / 1000;
         const moves = newActions.length;
-        setResult({
+        const result = {
           won: true,
           moves,
           par: config.parMoves,
           timeTaken,
           underPar: config.parMoves !== null ? moves <= config.parMoves : false,
           sequenceMet: true,
-        });
+        };
+        onRoundComplete(result);
+        setResult(result);
         setState((prev) => ({
           ...prev,
           currentValue: newValue,
@@ -152,8 +177,7 @@ export function GameScreen({
     setResult(null);
     setLastDelta(0);
     setLastUsedToolId(null);
-    onNewGame(config);
-  }, [config, onNewGame]);
+  }, [config]);
 
   const isDisabled = state.isComplete || state.isFailed;
   const seqLen = config.requiredSequence?.length ?? 0;
@@ -164,9 +188,18 @@ export function GameScreen({
       <header className="flex items-center justify-between px-3 py-2 border-b border-border bg-card shrink-0 gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <Hammer className="w-4 h-4 text-forge-ember shrink-0" />
-          <span className="font-sans font-bold text-sm tracking-wider text-foreground truncate">
-            Quest Forge: Miner's Paradise
-          </span>
+          <div className="min-w-0">
+            <p className="font-sans font-bold text-sm tracking-wider text-foreground truncate">
+              Quest Forge: Miner's Paradise
+            </p>
+            <p className="truncate text-xs text-muted-foreground">{levelName}</p>
+            <p className="text-[10px] leading-4 text-muted-foreground mt-0.5">
+              {levelDescription}
+            </p>
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+              Round {currentRound} of {totalRounds}
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -181,9 +214,9 @@ export function GameScreen({
 
         <div className="flex items-center gap-1 shrink-0 font-mono text-sm">
           <button
-            onClick={() => onOpenSetup()}
+            onClick={() => onOpenLevelInfo()}
             className="p-1.5 rounded border border-border bg-card text-muted-foreground hover:text-foreground hover:border-border/80 transition-colors"
-            aria-label="Game settings"
+            aria-label="Level info"
           >
             <Settings className="w-4 h-4" />
           </button>
@@ -316,6 +349,10 @@ export function GameScreen({
           result={result}
           config={config}
           onPlayAgain={handlePlayAgain}
+          onReturnToLevelSelect={onReturnToLevelSelect}
+          isLastRound={currentRound === totalRounds}
+          levelResults={levelResults}
+          onNextRound={onNextRound ? () => { onNextRound(); setResult(null); } : undefined}
         />
       )}
     </div>

@@ -1,0 +1,257 @@
+import type { Level } from "./game-types";
+import { DEFAULT_TOOLS } from "./game-config";
+
+export const LEVELS: Level[] = [
+  {
+    id: "spark-starter",
+    name: "Whole Numbers - 1",
+    description:
+      "A gentle introduction to forging. Reach a small target before the heat fades.",
+    summary: "Target: 5-10, Time: 30s",
+    rounds: [
+      {
+        targetValue: 5,
+        startValue: 0,
+        tools: DEFAULT_TOOLS,
+        timeLimit: 30,
+        parMoves: 6,
+        requiredSequence: null,
+      },
+      {
+        targetValue: 7,
+        startValue: 0,
+        tools: DEFAULT_TOOLS,
+        timeLimit: 30,
+        parMoves: 5,
+        requiredSequence: null,
+      },
+      {
+        targetValue: 9,
+        startValue: 0,
+        tools: DEFAULT_TOOLS,
+        timeLimit: 30,
+        parMoves: 4,
+        requiredSequence: null,
+      },
+    ],
+  },
+  {
+    id: "molten-measure",
+    name: "Whole Numbers - 2",
+    description:
+      "Keep the fire hot and reach a precise target with a tighter par.",
+    summary: "Target: 10-15, Time: 25s",
+    rounds: [
+      {
+        targetValue: 10,
+        startValue: 0,
+        tools: DEFAULT_TOOLS,
+        timeLimit: 25,
+        parMoves: 5,
+        requiredSequence: null,
+      },
+      {
+        targetValue: 12,
+        startValue: 0,
+        tools: DEFAULT_TOOLS,
+        timeLimit: 25,
+        parMoves: 4,
+        requiredSequence: null,
+      },
+      {
+        targetValue: 14,
+        startValue: 0,
+        tools: DEFAULT_TOOLS,
+        timeLimit: 25,
+        parMoves: 3,
+        requiredSequence: null,
+      },
+    ],
+  },
+  {
+    id: "sequence-strike",
+    name: "Whole Numbers - 3",
+    description:
+      "Finish with a specific tool pattern to complete the challenge.",
+    summary: "Target: 12-18, Time: 30s, Sequence Required",
+    rounds: [
+      {
+        targetValue: 12,
+        startValue: 0,
+        tools: DEFAULT_TOOLS,
+        timeLimit: 30,
+        parMoves: 6,
+        requiredSequence: [4, 2],
+      },
+      {
+        targetValue: 15,
+        startValue: 0,
+        tools: DEFAULT_TOOLS,
+        timeLimit: 30,
+        parMoves: 5,
+        requiredSequence: [4, 2, -1],
+      },
+      {
+        targetValue: 18,
+        startValue: 0,
+        tools: DEFAULT_TOOLS,
+        timeLimit: 30,
+        parMoves: 4,
+        requiredSequence: [4, 2, -1],
+      },
+    ],
+  },
+  {
+    id: "decimals-intro",
+    name: "Decimals - 1",
+    description:
+      "Precision work begins. Reach decimal targets with careful measurements.",
+    summary: "Target: 2.5-4.5, Time: 35s, Decimal Tools",
+    rounds: [
+      {
+        targetValue: 2.5,
+        startValue: 0,
+        tools: [
+          { id: "t1", label: "Hammer", value: 2, icon: "Hammer", description: "Heavy blow" },
+          { id: "t2", label: "Mallet", value: 1, icon: "Wrench", description: "Medium strike" },
+          { id: "t3", label: "Tap", value: 0.5, icon: "Zap", description: "Light tap" },
+          { id: "t4", label: "File", value: -0.5, icon: "Minus", description: "Shave a little off" },
+          { id: "t5", label: "Grinder", value: -1, icon: "Wind", description: "Grind it down" },
+        ],
+        timeLimit: 35,
+        parMoves: 8,
+        requiredSequence: null,
+      },
+      {
+        targetValue: 3.5,
+        startValue: 0,
+        tools: [
+          { id: "t1", label: "Hammer", value: 2, icon: "Hammer", description: "Heavy blow" },
+          { id: "t2", label: "Mallet", value: 1, icon: "Wrench", description: "Medium strike" },
+          { id: "t3", label: "Tap", value: 0.5, icon: "Zap", description: "Light tap" },
+          { id: "t4", label: "File", value: -0.5, icon: "Minus", description: "Shave a little off" },
+          { id: "t5", label: "Grinder", value: -1, icon: "Wind", description: "Grind it down" },
+        ],
+        timeLimit: 35,
+        parMoves: 7,
+        requiredSequence: null,
+      },
+      {
+        targetValue: 4.5,
+        startValue: 0,
+        tools: [
+          { id: "t1", label: "Hammer", value: 2, icon: "Hammer", description: "Heavy blow" },
+          { id: "t2", label: "Mallet", value: 1, icon: "Wrench", description: "Medium strike" },
+          { id: "t3", label: "Tap", value: 0.5, icon: "Zap", description: "Light tap" },
+          { id: "t4", label: "File", value: -0.5, icon: "Minus", description: "Shave a little off" },
+          { id: "t5", label: "Grinder", value: -1, icon: "Wind", description: "Grind it down" },
+        ],
+        timeLimit: 35,
+        parMoves: 6,
+        requiredSequence: null,
+      },
+    ],
+  },
+  {
+    id: "decimals-precision",
+    name: "Decimals - 2",
+    description:
+      "Master the art of decimal forging with tighter tolerances.",
+    summary: "Target: 1.25-3.75, Time: 30s, Precise Decimals",
+    rounds: [
+      {
+        targetValue: 1.25,
+        startValue: 0,
+        tools: [
+          { id: "t1", label: "Hammer", value: 1.5, icon: "Hammer", description: "Heavy blow" },
+          { id: "t2", label: "Mallet", value: 0.75, icon: "Wrench", description: "Medium strike" },
+          { id: "t3", label: "Tap", value: 0.25, icon: "Zap", description: "Light tap" },
+          { id: "t4", label: "File", value: -0.25, icon: "Minus", description: "Shave a little off" },
+          { id: "t5", label: "Grinder", value: -0.75, icon: "Wind", description: "Grind it down" },
+        ],
+        timeLimit: 30,
+        parMoves: 6,
+        requiredSequence: null,
+      },
+      {
+        targetValue: 2.5,
+        startValue: 0,
+        tools: [
+          { id: "t1", label: "Hammer", value: 1.5, icon: "Hammer", description: "Heavy blow" },
+          { id: "t2", label: "Mallet", value: 0.75, icon: "Wrench", description: "Medium strike" },
+          { id: "t3", label: "Tap", value: 0.25, icon: "Zap", description: "Light tap" },
+          { id: "t4", label: "File", value: -0.25, icon: "Minus", description: "Shave a little off" },
+          { id: "t5", label: "Grinder", value: -0.75, icon: "Wind", description: "Grind it down" },
+        ],
+        timeLimit: 30,
+        parMoves: 5,
+        requiredSequence: null,
+      },
+      {
+        targetValue: 3.75,
+        startValue: 0,
+        tools: [
+          { id: "t1", label: "Hammer", value: 1.5, icon: "Hammer", description: "Heavy blow" },
+          { id: "t2", label: "Mallet", value: 0.75, icon: "Wrench", description: "Medium strike" },
+          { id: "t3", label: "Tap", value: 0.25, icon: "Zap", description: "Light tap" },
+          { id: "t4", label: "File", value: -0.25, icon: "Minus", description: "Shave a little off" },
+          { id: "t5", label: "Grinder", value: -0.75, icon: "Wind", description: "Grind it down" },
+        ],
+        timeLimit: 30,
+        parMoves: 4,
+        requiredSequence: null,
+      },
+    ],
+  },
+  {
+    id: "decimals-sequence",
+    name: "Decimals - 3",
+    description:
+      "Combine decimal precision with required tool sequences.",
+    summary: "Target: 2.0-4.0, Time: 35s, Sequences & Decimals",
+    rounds: [
+      {
+        targetValue: 2.0,
+        startValue: 0,
+        tools: [
+          { id: "t1", label: "Hammer", value: 1.5, icon: "Hammer", description: "Heavy blow" },
+          { id: "t2", label: "Mallet", value: 0.75, icon: "Wrench", description: "Medium strike" },
+          { id: "t3", label: "Tap", value: 0.25, icon: "Zap", description: "Light tap" },
+          { id: "t4", label: "File", value: -0.25, icon: "Minus", description: "Shave a little off" },
+          { id: "t5", label: "Grinder", value: -0.75, icon: "Wind", description: "Grind it down" },
+        ],
+        timeLimit: 35,
+        parMoves: 7,
+        requiredSequence: [1.5, 0.25],
+      },
+      {
+        targetValue: 3.0,
+        startValue: 0,
+        tools: [
+          { id: "t1", label: "Hammer", value: 1.5, icon: "Hammer", description: "Heavy blow" },
+          { id: "t2", label: "Mallet", value: 0.75, icon: "Wrench", description: "Medium strike" },
+          { id: "t3", label: "Tap", value: 0.25, icon: "Zap", description: "Light tap" },
+          { id: "t4", label: "File", value: -0.25, icon: "Minus", description: "Shave a little off" },
+          { id: "t5", label: "Grinder", value: -0.75, icon: "Wind", description: "Grind it down" },
+        ],
+        timeLimit: 35,
+        parMoves: 6,
+        requiredSequence: [1.5, 0.75, -0.25],
+      },
+      {
+        targetValue: 4.0,
+        startValue: 0,
+        tools: [
+          { id: "t1", label: "Hammer", value: 1.5, icon: "Hammer", description: "Heavy blow" },
+          { id: "t2", label: "Mallet", value: 0.75, icon: "Wrench", description: "Medium strike" },
+          { id: "t3", label: "Tap", value: 0.25, icon: "Zap", description: "Light tap" },
+          { id: "t4", label: "File", value: -0.25, icon: "Minus", description: "Shave a little off" },
+          { id: "t5", label: "Grinder", value: -0.75, icon: "Wind", description: "Grind it down" },
+        ],
+        timeLimit: 35,
+        parMoves: 5,
+        requiredSequence: [1.5, 0.75, -0.25],
+      },
+    ],
+  },
+];
